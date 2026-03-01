@@ -9,19 +9,39 @@ use App\Models\User;
 use App\Services\ReadListService;
 use File;
 use Http;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules;
 use Intervention\Image\Laravel\Facades\Image;
+use OpenApi\Annotations as OA;
 use Spatie\Activitylog\Models\Activity;
-use Storage;
 
 class UserController extends Controller
 {
     /**
+     * Get authenticated user info.
      *
-     * @param Request $request
-     * @return JsonResponse
+     * @OA\Get(
+     *     path="/api/user",
+     *     operationId="userInfo",
+     *     tags={"User"},
+     *     summary="Get current user",
+     *     description="Returns the currently authenticated user's profile.",
+     *     security={{"SessionCookieAuth":{}}},
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="User info fetched",
+     *
+     *         @OA\JsonContent(
+     *             type="object",
+     *
+     *             @OA\Property(property="user", type="object")
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=401, ref="#/components/responses/Unauthorized"),
+     *     @OA\Response(response=500, ref="#/components/responses/ServerError")
+     * )
      */
     public function info(Request $request)
     {
@@ -34,9 +54,42 @@ class UserController extends Controller
     }
 
     /**
+     * Get authenticated user's read list.
      *
-     * @param Request $request
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
+     * @OA\Get(
+     *     path="/api/user/read-list",
+     *     operationId="userReadList",
+     *     tags={"User"},
+     *     summary="Get user read list",
+     *     description="Returns paginated followed series for an authenticated verified user.",
+     *     security={{"SessionCookieAuth":{}}},
+     *
+     *     @OA\Parameter(
+     *         name="page",
+     *         in="query",
+     *         description="Pagination page number",
+     *
+     *         @OA\Schema(type="integer", minimum=1)
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Read list fetched",
+     *
+     *         @OA\JsonContent(
+     *             type="object",
+     *
+     *             @OA\Property(property="current_page", type="integer", example=1),
+     *             @OA\Property(property="data", type="array", @OA\Items(type="object")),
+     *             @OA\Property(property="per_page", type="integer", example=20),
+     *             @OA\Property(property="total", type="integer", example=80)
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=401, ref="#/components/responses/Unauthorized"),
+     *     @OA\Response(response=409, ref="#/components/responses/EmailNotVerified"),
+     *     @OA\Response(response=500, ref="#/components/responses/ServerError")
+     * )
      */
     public function readList(Request $request)
     {
@@ -46,9 +99,43 @@ class UserController extends Controller
     }
 
     /**
+     * Sync external read list into current account.
      *
-     * @param Request $request
-     * @return JsonResponse
+     * @OA\Post(
+     *     path="/api/user/read-list/sync",
+     *     operationId="userReadListSync",
+     *     tags={"User"},
+     *     summary="Sync read list",
+     *     description="Maps external source ids then upserts followed series for an authenticated verified user.",
+     *     security={{"SessionCookieAuth":{}}},
+     *
+     *     @OA\RequestBody(
+     *         required=true,
+     *
+     *         @OA\JsonContent(
+     *             required={"source", "ids"},
+     *
+     *             @OA\Property(property="source", type="string", example="mangadex"),
+     *             @OA\Property(property="ids", type="array", @OA\Items(type="string"))
+     *         )
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Sync completed",
+     *
+     *         @OA\JsonContent(
+     *             type="object",
+     *
+     *             @OA\Property(property="followed", type="integer", example=12)
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=401, ref="#/components/responses/Unauthorized"),
+     *     @OA\Response(response=409, ref="#/components/responses/EmailNotVerified"),
+     *     @OA\Response(response=422, ref="#/components/responses/ValidationError"),
+     *     @OA\Response(response=500, ref="#/components/responses/ServerError")
+     * )
      */
     public function syncReadList(Request $request)
     {
@@ -85,9 +172,51 @@ class UserController extends Controller
     }
 
     /**
+     * Change current user's password.
      *
-     * @param Request $request
-     * @return JsonResponse
+     * @OA\Post(
+     *     path="/api/user/change-password",
+     *     operationId="userChangePassword",
+     *     tags={"User"},
+     *     summary="Change password",
+     *     description="Updates password and logs the user out on success.",
+     *     security={{"SessionCookieAuth":{}}},
+     *
+     *     @OA\RequestBody(
+     *         required=true,
+     *
+     *         @OA\JsonContent(
+     *             required={"current_password", "password", "password_confirmation"},
+     *
+     *             @OA\Property(property="current_password", type="string", format="password"),
+     *             @OA\Property(property="password", type="string", format="password", minLength=8),
+     *             @OA\Property(property="password_confirmation", type="string", format="password")
+     *         )
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Password changed",
+     *
+     *         @OA\JsonContent(
+     *             type="object",
+     *
+     *             @OA\Property(property="changed", type="boolean", example=true)
+     *         )
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=400,
+     *         description="Current password invalid or unchanged password",
+     *
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorMessage")
+     *     ),
+     *
+     *     @OA\Response(response=401, ref="#/components/responses/Unauthorized"),
+     *     @OA\Response(response=409, ref="#/components/responses/EmailNotVerified"),
+     *     @OA\Response(response=422, ref="#/components/responses/ValidationError"),
+     *     @OA\Response(response=500, ref="#/components/responses/ServerError")
+     * )
      */
     public function changePassword(Request $request)
     {
@@ -98,7 +227,7 @@ class UserController extends Controller
 
         $user = $request->user();
 
-        if (!\Hash::check($validated['current_password'], $user->password)) {
+        if (! \Hash::check($validated['current_password'], $user->password)) {
             return response()->json([
                 'message' => 'Mật khẩu cũ không chính xác',
             ], 400);
@@ -124,14 +253,54 @@ class UserController extends Controller
     }
 
     /**
+     * Change current user's display name.
      *
-     * @param Request $request
-     * @return JsonResponse
+     * @OA\Post(
+     *     path="/api/user/change-name",
+     *     operationId="userChangeName",
+     *     tags={"User"},
+     *     summary="Change username",
+     *     description="Changes the user's name. Name can only be changed every 60 days.",
+     *     security={{"SessionCookieAuth":{}}},
+     *
+     *     @OA\RequestBody(
+     *         required=true,
+     *
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *
+     *             @OA\Property(property="name", type="string", minLength=6, maxLength=25)
+     *         )
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Name changed",
+     *
+     *         @OA\JsonContent(
+     *             type="object",
+     *
+     *             @OA\Property(property="changed", type="boolean", example=true)
+     *         )
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=400,
+     *         description="Name change blocked by cooldown",
+     *
+     *         @OA\JsonContent(ref="#/components/schemas/ErrorMessage")
+     *     ),
+     *
+     *     @OA\Response(response=401, ref="#/components/responses/Unauthorized"),
+     *     @OA\Response(response=409, ref="#/components/responses/EmailNotVerified"),
+     *     @OA\Response(response=422, ref="#/components/responses/ValidationError"),
+     *     @OA\Response(response=500, ref="#/components/responses/ServerError")
+     * )
      */
     public function changeName(Request $request)
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'min:6', 'max:25', 'unique:' . User::class],
+            'name' => ['required', 'string', 'min:6', 'max:25', 'unique:'.User::class],
         ]);
 
         $lastChange = Activity::causedBy($request->user())
@@ -163,9 +332,51 @@ class UserController extends Controller
     }
 
     /**
+     * Change current user's avatar.
      *
-     * @param Request $request
-     * @return JsonResponse
+     * @OA\Post(
+     *     path="/api/user/change-avatar",
+     *     operationId="userChangeAvatar",
+     *     tags={"User"},
+     *     summary="Change avatar",
+     *     description="Uploads and sets a new avatar image (max 1MB).",
+     *     security={{"SessionCookieAuth":{}}},
+     *
+     *     @OA\RequestBody(
+     *         required=true,
+     *
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *
+     *             @OA\Schema(
+     *                 required={"avatar"},
+     *
+     *                 @OA\Property(
+     *                     property="avatar",
+     *                     type="string",
+     *                     format="binary",
+     *                     description="Image file up to 1024KB"
+     *                 )
+     *             )
+     *         )
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Avatar changed",
+     *
+     *         @OA\JsonContent(
+     *             type="object",
+     *
+     *             @OA\Property(property="avatar_url", type="string", format="uri")
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=401, ref="#/components/responses/Unauthorized"),
+     *     @OA\Response(response=409, ref="#/components/responses/EmailNotVerified"),
+     *     @OA\Response(response=422, ref="#/components/responses/ValidationError"),
+     *     @OA\Response(response=500, ref="#/components/responses/ServerError")
+     * )
      */
     public function changeAvatar(Request $request)
     {
@@ -186,7 +397,7 @@ class UserController extends Controller
 
             $uploadPath = Helper::makePath(
                 app()->environment() === 'production' ? 'avatars' : 'temp',
-                \Str::random(40) . '.' . $upload->getClientOriginalExtension()
+                \Str::random(40).'.'.$upload->getClientOriginalExtension()
             );
 
             $result = \Storage::put(
@@ -194,7 +405,7 @@ class UserController extends Controller
                 $image,
             );
 
-            if (!$result) {
+            if (! $result) {
                 return response()->json([
                     'message' => 'Đã có lỗi xảy ra khi cập nhật ảnh đại diện',
                 ], 500);

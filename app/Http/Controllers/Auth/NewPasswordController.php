@@ -11,11 +11,47 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
+use OpenApi\Annotations as OA;
 
 class NewPasswordController extends Controller
 {
     /**
-     * Handle an incoming new password request.
+     * Reset password using token.
+     *
+     * @OA\Post(
+     *     path="/reset-password",
+     *     operationId="authResetPassword",
+     *     tags={"Auth"},
+     *     summary="Reset password",
+     *     description="Resets user password with reset token and email.",
+     *
+     *     @OA\RequestBody(
+     *         required=true,
+     *
+     *         @OA\JsonContent(
+     *             required={"token", "email", "password", "password_confirmation"},
+     *
+     *             @OA\Property(property="token", type="string"),
+     *             @OA\Property(property="email", type="string", format="email", example="user@gmail.com"),
+     *             @OA\Property(property="password", type="string", format="password", minLength=8),
+     *             @OA\Property(property="password_confirmation", type="string", format="password")
+     *         )
+     *     ),
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Password reset successful",
+     *
+     *         @OA\JsonContent(
+     *             type="object",
+     *
+     *             @OA\Property(property="status", type="string", example="Your password has been reset.")
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=422, ref="#/components/responses/ValidationError"),
+     *     @OA\Response(response=500, ref="#/components/responses/ServerError")
+     * )
      *
      * @throws \Illuminate\Validation\ValidationException
      */
