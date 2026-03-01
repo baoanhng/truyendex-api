@@ -9,11 +9,26 @@ use App\Models\Series;
 use App\Services\ReadListService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use OpenApi\Annotations as OA;
 
 class SeriesController extends Controller
 {
     /**
      * Get series for homepage
+     *
+     * @OA\Get(
+     *     path="/series/homepage",
+     *     operationId="getSeriesHomepage",
+     *     tags={"Series"},
+     *     summary="Get series for homepage",
+     *     description="Returns paginated series with latest chapters for homepage.",
+     *
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful response"
+     *     )
+     * )
+     *
      * @return JsonResponse
      */
     public function homepage()
