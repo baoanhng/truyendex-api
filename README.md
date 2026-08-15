@@ -1,3 +1,5 @@
+
+
 # Truyendex API (Laravel)
 
 A Laravel-powered API for Truyendex, providing authentication, user profile, series follow/read lists, comments, discussions, and scheduled jobs syncing data from Mangadex.
@@ -6,7 +8,7 @@ A Laravel-powered API for Truyendex, providing authentication, user profile, ser
 
 ## Requirements
 
--   PHP 8.3+
+-   PHP 8.2+
 -   Composer 2+
 -   MySQL/MariaDB (or a DB supported by Laravel)
 -   Redis (optional, for queues/cache/rate limiting)
