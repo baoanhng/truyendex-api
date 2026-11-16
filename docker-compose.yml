@@ -3,6 +3,7 @@ version: '3.8'
 services:
   app:
     container_name: truyendex-app
+    restart: always
     image: zennomi/truyendex-api:latest
     env_file:
       - .env
@@ -18,7 +19,7 @@ services:
       - truyendex-api:/var/www/html
     working_dir: /var/www/html
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000"]
+      test: ["CMD", "curl", "-f", "http://localhost/up"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -28,6 +29,7 @@ services:
 
   mariadb:
     container_name: truyendex-mariadb
+    restart: always
     image: mariadb:latest
     env_file:
       - .env
@@ -39,11 +41,16 @@ services:
     ports:
       - "${DB_PORT}:3306"
     volumes:
-      - mariadb_data:/var/lib/mysql
+      - type: bind
+        source: /root/docker/truyendex-mariadb/data
+        target: /var/lib/mysql
+        bind:
+          create_host_path: false
     networks:
       - truyendex-api
   redis:
     container_name: truyendex-redis
+    restart: always
     image: redis:latest
     env_file:
       - .env
@@ -63,7 +70,6 @@ services:
 
 volumes:
   truyendex-api:
-  mariadb_data:
   redis_data:
 
 networks:
